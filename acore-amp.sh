@@ -373,6 +373,7 @@ cmd_run() {
   export AC_PLAYERBOTS_DATABASE_INFO=".;$SOCK;acore;acore;acore_playerbots"
   export AC_LOGS_DIR="$LOGS"
   export AC_BEEP_AT_START=0
+  export AC_PROCESS_PRIORITY=0            # raising priority is not permitted in a container
   export AC_APPENDER_CONSOLE="1,4,0"      # console logging without colour codes
 
   setting WOW_WORLD_PORT            AC_WORLD_SERVER_PORT
