@@ -57,6 +57,9 @@ Everything else is in the instance's File Manager and is yours to edit (never to
 - Take one now (server running or stopped): `./acore-amp.sh dump`
 - Load dumps (server stopped): `./acore-amp.sh import <folder containing acore_auth.sql.gz, acore_characters.sql.gz, acore_playerbots.sql.gz>`.
   This replaces those databases, so it is also how an existing AzerothCore Playerbots server is moved in.
+  Every file is checked for completeness first, and the current data is dumped to `backups/` before anything is replaced.
+- The dump taken before each start is consistent across all three databases. One taken while the server is running
+  is consistent per database only.
 - AMP's own instance backup copies the files as they are. Use the dumps in `backups/` to restore, not the
   copied `mysql/data/` of a running server.
 
