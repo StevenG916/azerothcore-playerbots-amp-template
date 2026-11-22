@@ -1,0 +1,16 @@
+[
+    {
+        "Protocol": "TCP",
+        "Port": 8085,
+        "Ref": "WorldPort",
+        "Name": "World Port",
+        "Description": "Port for game client connections to the world server"
+    },
+    {
+        "Protocol": "TCP",
+        "Port": 3724,
+        "Ref": "AuthPort",
+        "Name": "Login Port",
+        "Description": "Port for game client logins (clients expect 3724 unless realmlist.wtf names another port)"
+    }
+]
