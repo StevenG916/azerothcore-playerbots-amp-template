@@ -19,15 +19,15 @@
         "UpdateStageName": "Server Script Permissions",
         "UpdateSourcePlatform": "Linux",
         "UpdateSource": "SetExecutableFlag",
-        "UpdateSourceData": "{{$FullBaseDir}}acore-amp.sh",
-        "SkipOnFailure": false
+        "SkipOnFailure": false,
+        "UpdateSourceArgs": "{{$FullBaseDir}}acore-amp.sh"
     },
     {
         "UpdateStageName": "Fetch, Compile and Set Up AzerothCore",
         "UpdateSourcePlatform": "Linux",
         "UpdateSource": "Executable",
         "UpdateSourceData": "/bin/bash",
-        "UpdateSourceArgs": "-c \"WOW_CORE_REPO=\\\"{{CoreRepo}}\\\" WOW_CORE_BRANCH=\\\"{{CoreBranch}}\\\" WOW_MODULE_REPO=\\\"{{ModuleRepo}}\\\" WOW_MODULE_BRANCH=\\\"{{ModuleBranch}}\\\" WOW_BUILD_JOBS=\\\"{{BuildJobs}}\\\" WOW_DB_BUFFER_MB=\\\"{{DbBufferMB}}\\\" \\\"{{$FullBaseDir}}acore-amp.sh\\\" update\"",
+        "UpdateSourceArgs": "-c \"WOW_CORE_REPO=\\\"{{CoreRepo}}\\\" WOW_CORE_BRANCH=\\\"{{CoreBranch}}\\\" WOW_MODULE_REPO=\\\"{{ModuleRepo}}\\\" WOW_MODULE_BRANCH=\\\"{{ModuleBranch}}\\\" WOW_BUILD_JOBS=\\\"{{BuildJobs}}\\\" WOW_DB_BUFFER_MB=\\\"{{DbBufferMB}}\\\" /bin/bash \\\"{{$FullBaseDir}}acore-amp.sh\\\" update\"",
         "SkipOnFailure": false
     }
 ]
