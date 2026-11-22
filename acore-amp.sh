@@ -94,17 +94,18 @@ db_start() {
   rm -f "$SOCK" "$SOCK.lock"
   log "Starting MySQL (local socket only, no network port)"
   "$MYSQLD" --defaults-file="$DBCNF" --datadir="$DBDATA" --socket="$SOCK" \
-    --pid-file="$DBPID" --skip-networking --mysqlx=OFF \
+    --pid-file="$DBPID" --skip-networking --mysqlx=OFF --secure-file-priv=NULL \
     --innodb-buffer-pool-size="${WOW_DB_BUFFER_MB:-2048}M" \
     --log-error="$DBDIR/mysql.log" </dev/null >/dev/null 2>&1 &
+  local i pid=$!
   DB_STARTED=1
-  local i
   for ((i = 0; i < 120; i++)); do
     db_alive && return 0
+    kill -0 "$pid" 2>/dev/null || break
     sleep 1
   done
   tail -n 30 "$DBDIR/mysql.log" >&2 || true
-  die "MySQL did not start within 120 seconds (see $DBDIR/mysql.log)."
+  die "MySQL did not start (see $DBDIR/mysql.log)."
 }
 
 db_stop() {
@@ -300,6 +301,7 @@ cmd_run() {
   export AC_PLAYERBOTS_DATABASE_INFO=".;$SOCK;acore;acore;acore_playerbots"
   export AC_LOGS_DIR="$LOGS"
   export AC_BEEP_AT_START=0
+  export AC_APPENDER_CONSOLE="1,4,0"      # console logging without colour codes
 
   setting WOW_WORLD_PORT            AC_WORLD_SERVER_PORT
   setting WOW_AUTH_PORT             AC_REALM_SERVER_PORT
