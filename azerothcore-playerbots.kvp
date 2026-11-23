@@ -18,7 +18,7 @@ Meta.Prerequisites=[]
 Meta.ExtraContainerPackages=["git","clang","cmake","make","gcc","g++","curl","unzip","jq","ca-certificates","libmysqlclient-dev","libssl-dev","libbz2-dev","libreadline-dev","libncurses-dev","libboost-all-dev","mysql-server-core-8.0","mysql-client-core-8.0"]
 Meta.ConfigReleaseState=NotSpecified
 Meta.NoCommercialUsage=False
-Meta.ConfigVersion=1
+Meta.ConfigVersion=2
 Meta.AppConfigId=eb233081-66f2-4131-a06e-94f857e3a4c6
 App.DisplayName=AzerothCore
 App.RootDir=./azerothcore/
@@ -31,7 +31,7 @@ App.WindowsCommandLineArgs=
 App.CommandLineArgs={{$PlatformArgs}}
 App.UseLinuxIOREDIR=False
 App.AppSettings={}
-App.EnvironmentVariables={"WOW_REALM_NAME":"{{RealmName}}","WOW_REALM_ADDRESS":"{{RealmAddress}}","WOW_WORLD_PORT":"{{$WorldPort}}","WOW_AUTH_PORT":"{{$AuthPort}}","WOW_BOTS_MIN":"{{BotsMin}}","WOW_BOTS_MAX":"{{BotsMax}}","WOW_BOTS_NEED_PLAYER":"{{BotsNeedPlayer}}","WOW_BOT_XP_RATE":"{{BotXPRate}}","WOW_XP_KILL":"{{XPKill}}","WOW_XP_QUEST":"{{XPQuest}}","WOW_XP_EXPLORE":"{{XPExplore}}","WOW_DROP_ITEMS":"{{DropItems}}","WOW_DROP_MONEY":"{{DropMoney}}","WOW_MAP_THREADS":"{{MapThreads}}","WOW_DB_BUFFER_MB":"{{DbBufferMB}}"}
+App.EnvironmentVariables={"WOW_REALM_NAME":"{{RealmName}}","WOW_REALM_ADDRESS":"{{RealmAddress}}","WOW_REALM_PUBLIC_ADDRESS":"{{RealmPublicAddress}}","WOW_LOGIN_BAN_AFTER":"{{LoginBanAfter}}","WOW_WORLD_PORT":"{{$WorldPort}}","WOW_AUTH_PORT":"{{$AuthPort}}","WOW_BOTS_MIN":"{{BotsMin}}","WOW_BOTS_MAX":"{{BotsMax}}","WOW_BOTS_NEED_PLAYER":"{{BotsNeedPlayer}}","WOW_BOT_XP_RATE":"{{BotXPRate}}","WOW_XP_KILL":"{{XPKill}}","WOW_XP_QUEST":"{{XPQuest}}","WOW_XP_EXPLORE":"{{XPExplore}}","WOW_DROP_ITEMS":"{{DropItems}}","WOW_DROP_MONEY":"{{DropMoney}}","WOW_MAP_THREADS":"{{MapThreads}}","WOW_DB_BUFFER_MB":"{{DbBufferMB}}"}
 App.CommandLineParameterFormat={0}={1}
 App.CommandLineParameterDelimiter= 
 App.ExitMethod=String

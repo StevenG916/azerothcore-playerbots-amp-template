@@ -30,7 +30,17 @@ server and the world server. No game client is included; players need their own 
 2. In the console: `account create <name> <password>`, and for a GM account `account set gmlevel <name> 3 -1`.
 3. On the client, put `set realmlist <Realm Address>` in `Data\enUS\realmlist.wtf`.
 
-Ports: 3724/TCP (login) and 8085/TCP (world).
+Ports: 3724/TCP (login) and 8085/TCP (world), or whatever AMP assigned; the instance's port list shows them.
+
+### Letting people in from outside your network
+
+1. Set **Public Address** to a hostname or IP that reaches your router.
+2. Forward the Login Port and the World Port (TCP) on the router to this machine.
+3. Outside players put the public address in `realmlist.wtf`; players on your own network keep using the LAN address.
+
+The login server hands LAN clients the LAN address and everyone else the public one. Accounts can only be
+created from the console, there is no sign-up page. **Failed Logins Before Ban** (default 10) blocks an IP
+address for 10 minutes after that many wrong passwords. The module's unauthenticated bot command port is kept off.
 
 ## Settings
 

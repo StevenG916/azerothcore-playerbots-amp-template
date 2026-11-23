@@ -291,21 +291,23 @@ cmd_update() {
   done
 
   # Configs are created once from the templates and then belong to the admin.
+  # (The build usually creates them already; this covers any it did not.)
   local f conf
   for f in "$ETC"/*.conf.dist "$ETC"/modules/*.conf.dist; do
     [[ -f $f ]] || continue
     conf=${f%.dist}
     [[ -f $conf ]] && continue
     cp "$f" "$conf"
-    case $(basename "$conf") in
-      worldserver.conf)
-        set_conf "$conf" PlayerLimit                0     # bots count as players
-        set_conf "$conf" Quests.IgnoreAutoAccept    1
-        set_conf "$conf" LeaveGroupOnLogout.Enabled 1
-        ;;
-    esac
     log "Created $(basename "$conf")"
   done
+  # Playerbots' recommended core settings, written once so later edits stick.
+  if [[ ! -f $ROOT/.conf-initialised ]]; then
+    set_conf "$ETC/worldserver.conf" PlayerLimit                0     # bots count as players
+    set_conf "$ETC/worldserver.conf" Quests.IgnoreAutoAccept    1     # bots otherwise miss some quests
+    set_conf "$ETC/worldserver.conf" LeaveGroupOnLogout.Enabled 1     # avoids stuck bot groups
+    touch "$ROOT/.conf-initialised"
+    log "Applied the Playerbots core settings to worldserver.conf"
+  fi
 
   db_start
   db_setup
@@ -352,7 +354,11 @@ cmd_run() {
   [[ -x $BIN/worldserver && -x $BIN/authserver ]] || die "The server is not built yet. Run Update first."
   [[ -f $ETC/worldserver.conf ]] || die "Config files are missing. Run Update first."
   local i address=${WOW_REALM_ADDRESS:-} name=${WOW_REALM_NAME:-} port=${WOW_WORLD_PORT:-8085}
+  local public=${WOW_REALM_PUBLIC_ADDRESS:-} mask=${WOW_REALM_SUBNET_MASK:-255.255.255.0} external
   [[ $port =~ ^[0-9]+$ ]] || die "World port '$port' is not a number."
+  [[ -z $public || $public =~ ^[A-Za-z0-9.-]+$ ]] || die "Public Address '$public' is not a hostname or IPv4 address."
+  [[ $mask =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "Subnet mask '$mask' is not valid."
+  [[ ${WOW_LOGIN_BAN_AFTER:-0} =~ ^[0-9]+$ ]] || die "Failed Logins Before Ban must be a whole number."
   mkdir -p "$LOGS" "$BACKUPS"
   take_lock "This server is already running (or an import is in progress)."
 
@@ -391,6 +397,10 @@ cmd_run() {
   setting WOW_BOTS_MAX              AC_PLAYERBOTS_MAX_RANDOM_BOTS
   setting WOW_BOTS_NEED_PLAYER      AC_PLAYERBOTS_DISABLED_WITHOUT_REAL_PLAYER
   setting WOW_BOT_XP_RATE           AC_PLAYERBOTS_RANDOM_BOT_XPRATE
+  # The module's bot command server accepts commands without a login; keep it off.
+  export AC_PLAYERBOTS_COMMAND_SERVER_PORT=${WOW_BOT_COMMAND_PORT:-0}
+  # Login server: temporary IP ban after repeated wrong passwords (0 = off).
+  setting WOW_LOGIN_BAN_AFTER       AC_WRONG_PASS_MAX_COUNT
 
   cd "$BIN"
   log "Starting authserver (log: $LOGS/authserver-console.log)"
@@ -406,11 +416,18 @@ cmd_run() {
     sleep 1
   done
   (( i < 180 )) || die "authserver did not create its realm entry within 3 minutes (see $LOGS/authserver-console.log)."
-  if [[ $address =~ ^[A-Za-z0-9.:-]+$ ]]; then
-    sql -e "UPDATE acore_auth.realmlist SET address='$address', port=$port WHERE id=1"
-    [[ $(sql -N -e "SELECT CONCAT(address,':',port) FROM acore_auth.realmlist WHERE id=1") == "$address:$port" ]] \
+  # Clients inside the LAN subnet are sent to the LAN address, everyone else to
+  # the public one (which only works once the ports are forwarded on the router).
+  if [[ $address =~ ^[A-Za-z0-9.-]+$ ]]; then
+    external=${public:-$address}
+    sql -e "UPDATE acore_auth.realmlist SET address='$external', localAddress='$address', localSubnetMask='$mask', port=$port WHERE id=1"
+    [[ $(sql -N -e "SELECT CONCAT(address,'|',localAddress,'|',port) FROM acore_auth.realmlist WHERE id=1") == "$external|$address|$port" ]] \
       || die "The realm address could not be saved."
-    log "Realm address: $address:$port  (client realmlist.wtf: set realmlist $address)"
+    if [[ -n $public ]]; then
+      log "Realm address: $address:$port on the LAN, $public:$port from outside (forward TCP ${WOW_AUTH_PORT:-3724} and $port)"
+    else
+      log "Realm address: $address:$port, LAN only  (client realmlist.wtf: set realmlist $address)"
+    fi
   else
     log "WARNING: no usable realm address ('$address'); set Realm Address in the instance settings"
   fi
