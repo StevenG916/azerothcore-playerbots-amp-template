@@ -73,6 +73,17 @@ Everything else is in the instance's File Manager and is yours to edit (never to
 - AMP's own instance backup copies the files as they are. Use the dumps in `backups/` to restore, not the
   copied `mysql/data/` of a running server.
 
+## Adding other AzerothCore modules
+
+- Put the module's folder (a git checkout) in `source/modules/` and press Update. The server is recompiled
+  with it; the module's `.conf.dist` appears in `source/env/dist/etc/modules/` and its SQL updates are applied at the
+  next start. Update never changes the revision of a module you added; only the core and mod-playerbots are fetched.
+- A module that needs its own helper program (a bridge process, for example): put an executable file in
+  `local/run.d/`. Each file there is started next to the world server and stopped with it, with its output in
+  `logs/helper-<name>.log`. It receives `WOW_ROOT` (the `azerothcore` folder) and `WOW_DB_SOCKET` (the MySQL
+  socket; the database has no network port) in its environment, and should `exec` its program so the stop
+  signal reaches it. Update never touches the `local/` folder.
+
 ## Files
 
 - `azerothcore-playerbots.kvp`, `…config.json`, `…metaconfig.json`, `…ports.json`, `…updates.json`, `manifest.json` — the template.

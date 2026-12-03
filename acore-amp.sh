@@ -261,6 +261,18 @@ build_jobs() {
   echo "$jobs"
 }
 
+# One line naming every module checkout and its revision. Modules you add by
+# hand under source/modules are compiled in by the next Update, and an Update
+# never changes their revision (only the core and mod-playerbots are fetched).
+module_revisions() {
+  local d out=""
+  for d in "$SRC"/modules/*/; do
+    [[ -e ${d}.git ]] || continue
+    out+="$(basename "$d")=$(git -C "$d" rev-parse HEAD 2>/dev/null || echo unknown) "
+  done
+  echo "${out% }"
+}
+
 cmd_update() {
   local t missing=()
   for t in git clang cmake make curl unzip; do have "$t" || missing+=("$t"); done
@@ -271,8 +283,12 @@ cmd_update() {
   fetch_repo "$SRC/modules/mod-playerbots" "$MODULE_REPO" "$MODULE_BRANCH"
 
   local rev built jobs
-  rev="$(git -C "$SRC" rev-parse HEAD) $(git -C "$SRC/modules/mod-playerbots" rev-parse HEAD)"
+  rev="$(git -C "$SRC" rev-parse HEAD) $(module_revisions)"
   built=$(cat "$ROOT/.built-revision" 2>/dev/null || true)
+  # Earlier versions of this script recorded only the two revisions.
+  if [[ $rev != *" "*" "* && $built == "$(git -C "$SRC" rev-parse HEAD) $(git -C "$SRC/modules/mod-playerbots" rev-parse HEAD)" ]]; then
+    built=$rev
+  fi
   if [[ $rev == "$built" && -x $BIN/worldserver && -x $BIN/authserver ]]; then
     log "Server is already built from these revisions, skipping the compile"
   else
@@ -328,6 +344,22 @@ setting() {
 
 AUTH_PID=""
 WORLD_PID=""
+
+# Optional helper programs for modules you added yourself (for example a
+# bridge process a module needs): every executable file in local/run.d is
+# started next to the world server and stopped with it. Each helper gets
+# WOW_ROOT and WOW_DB_SOCKET in its environment and should "exec" its program
+# so the stop signal reaches it. An Update never touches the local folder.
+start_helpers() {
+  local f n
+  [[ -d $ROOT/local/run.d ]] || return 0
+  for f in "$ROOT"/local/run.d/*; do
+    [[ -f $f && -x $f ]] || continue
+    n=$(basename "$f")
+    log "Starting helper $n (log: $LOGS/helper-$n.log)"
+    WOW_ROOT=$ROOT WOW_DB_SOCKET=$SOCK "$f" </dev/null >>"$LOGS/helper-$n.log" 2>&1 9>&- &
+  done
+}
 
 # Runs on every exit, for every command: stop what this script started, in
 # order (world server saves first, the database goes last).
@@ -436,6 +468,7 @@ cmd_run() {
     sql -e "UPDATE acore_auth.realmlist SET name='$name' WHERE id=1"
   fi
 
+  start_helpers
   log "Starting worldserver (the first start imports the world database and takes several minutes)"
   ./worldserver <&0 9>&- &
   WORLD_PID=$!
