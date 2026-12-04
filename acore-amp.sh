@@ -18,6 +18,8 @@ SRC=$ROOT/source
 DIST=$SRC/env/dist
 BIN=$DIST/bin
 ETC=$DIST/etc
+# Tools you add yourself (for example a standalone ccache binary) go in local/bin.
+PATH=$ROOT/local/bin:$PATH
 LOGS=$ROOT/logs
 BACKUPS=$ROOT/backups
 DBDIR=$ROOT/mysql
@@ -324,6 +326,13 @@ cmd_update() {
     jobs=$(build_jobs)
     log "Compiling with $jobs parallel jobs (a full build is roughly 20-60 minutes)"
     printf 'CWARNINGS=OFF\nMTHREADS=%s\n' "$jobs" > "$SRC/conf/config.sh"
+    # A compile cache (kept in source/var/ccache) turns "everything looks out of date"
+    # into a few minutes: the container reinstalls its packages at every start, and
+    # their fresh timestamps alone would otherwise force a full recompile.
+    if have ccache; then
+      printf 'AC_CCACHE=true\nexport CCACHE_MAXSIZE=%s\n' "${WOW_CCACHE_SIZE:-6G}" >> "$SRC/conf/config.sh"
+      log "Compile cache: on ($(du -sh "$SRC/var/ccache" 2>/dev/null | cut -f1 || echo empty) so far)"
+    fi
     (cd "$SRC" && nice -n 10 ./acore.sh compiler build)
     [[ -x $BIN/worldserver && -x $BIN/authserver ]] || die "Build finished but the server binaries are missing in $BIN."
     echo "$rev" > "$ROOT/.built-revision"

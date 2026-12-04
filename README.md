@@ -83,6 +83,11 @@ Everything else is in the instance's File Manager and is yours to edit (never to
   `logs/helper-<name>.log`. It receives `WOW_ROOT` (the `azerothcore` folder) and `WOW_DB_SOCKET` (the MySQL
   socket; the database has no network port) in its environment, and should `exec` its program so the stop
   signal reaches it. Update never touches the `local/` folder.
+- Rebuilds are cached: with `ccache` available (it is in the container's package list for new instances; for an
+  older instance put a `ccache` binary in `local/bin/`, which is first on the script's PATH), compiled files are
+  kept in `source/var/ccache`, and a rebuild after "nothing really changed" takes a minute or two instead of an
+  hour. Without it every Update that compiles is a full build, because the container reinstalls its packages at
+  each start and their new timestamps make every file look out of date.
 - A change of your own to the server's or a module's source: save it as `local/patches/<name>.patch` (a `git diff`),
   where `<name>` is `core` or the module's folder name. Update restores the upstream files, applies the patch again
   and rebuilds when a patch changes. If upstream changes the same lines, Update stops and says which patch to fix.
