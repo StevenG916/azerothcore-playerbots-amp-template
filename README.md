@@ -83,6 +83,9 @@ Everything else is in the instance's File Manager and is yours to edit (never to
   `logs/helper-<name>.log`. It receives `WOW_ROOT` (the `azerothcore` folder) and `WOW_DB_SOCKET` (the MySQL
   socket; the database has no network port) in its environment, and should `exec` its program so the stop
   signal reaches it. Update never touches the `local/` folder.
+- A change of your own to the server's or a module's source: save it as `local/patches/<name>.patch` (a `git diff`),
+  where `<name>` is `core` or the module's folder name. Update restores the upstream files, applies the patch again
+  and rebuilds when a patch changes. If upstream changes the same lines, Update stops and says which patch to fix.
 
 ## Files
 

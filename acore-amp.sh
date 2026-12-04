@@ -237,9 +237,32 @@ cmd_import() {
 
 # ------------------------------------------------------------------ update --
 
+# Your own changes to the fetched sources live in local/patches/<name>.patch,
+# where <name> is "core" or a module folder name (for example mod-playerbots).
+# Update puts the files back as upstream has them and applies the patch again,
+# so a patch survives updates, and a patch that no longer fits stops the Update
+# with a clear message instead of a half-built server.
+patch_for() {    # checkout dir -> patch file path (may not exist)
+  local name
+  if [[ $1 == "$SRC" ]]; then name=core; else name=$(basename "$1"); fi
+  echo "$ROOT/local/patches/$name.patch"
+}
+
+apply_local_patch() {    # checkout dir
+  local dir=$1 p
+  p=$(patch_for "$dir")
+  [[ -f $p && -d $dir/.git ]] || return 0
+  git -C "$dir" checkout --quiet -- .
+  git -C "$dir" apply "$p" \
+    || die "$(basename "$p") no longer applies to $(basename "$dir") (upstream changed those lines). Fix or remove $p, then Update again."
+  log "Applied local patch $(basename "$p")"
+}
+
 fetch_repo() {   # dir url branch
   local dir=$1 url=$2 branch=$3
   if [[ -d $dir/.git ]]; then
+    # a patched checkout is put back to upstream first; the patch is applied again afterwards
+    if [[ -f $(patch_for "$dir") ]]; then git -C "$dir" checkout --quiet -- .; fi
     git -C "$dir" remote set-url origin "$url"
     git -C "$dir" fetch --quiet origin "$branch"
     git -C "$dir" checkout --quiet -B "$branch" FETCH_HEAD
@@ -283,7 +306,13 @@ cmd_update() {
   fetch_repo "$SRC/modules/mod-playerbots" "$MODULE_REPO" "$MODULE_BRANCH"
 
   local rev built jobs
+  local d
+  apply_local_patch "$SRC"
+  for d in "$SRC"/modules/*/; do apply_local_patch "${d%/}"; done
   rev="$(git -C "$SRC" rev-parse HEAD) $(module_revisions)"
+  if compgen -G "$ROOT/local/patches/*.patch" >/dev/null; then
+    rev+=" patches=$(cat "$ROOT"/local/patches/*.patch | cksum | cut -d' ' -f1)"
+  fi
   built=$(cat "$ROOT/.built-revision" 2>/dev/null || true)
   # Earlier versions of this script recorded only the two revisions.
   if [[ $rev != *" "*" "* && $built == "$(git -C "$SRC" rev-parse HEAD) $(git -C "$SRC/modules/mod-playerbots" rev-parse HEAD)" ]]; then
